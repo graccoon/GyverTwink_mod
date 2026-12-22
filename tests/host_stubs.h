@@ -704,7 +704,6 @@ struct CLEDController {
   void clearLedData() {
     for (int i = 0; i < count; i++) data[i] = CRGB();
   }
-  void showColor(const CRGB&, uint8_t bri) { shown.push_back(bri); }
   CRGB correction = CRGB(0xFF, 0xB0, 0xF0);   // последняя поправка цвета (setCorrection)
   void setCorrection(const CRGB& c) { correction = c; }
   int size() const { return count; }
