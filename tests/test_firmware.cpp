@@ -495,6 +495,26 @@ TEST(color_order_permutes_bytes_for_the_strip_and_restores_the_frame) {
   CHECK(stripObj.sent[0] == CRGB(20, 10, 30));
 }
 
+// вспышки индикации (подключение к WiFi, точка, окно обновления) тоже идут через перестановку:
+// раньше они выводились strip->showColor мимо неё, и на ленте GRB зелёная вспышка выглядела красной
+TEST(color_order_applies_to_status_blinks) {
+  resetAll();
+  stripObj.setLeds(leds, LED_MAX);
+  CHECK_EQ(colorOrder.order, ORDER_GRB);
+  stripObj.shown.clear();
+  fadeBlink(CRGB::Green);
+  CHECK(stripObj.shown.size() > 2);
+  CHECK(stripObj.sent[0] == CRGB(0, 0, 0));    // в конце лента гаснет
+  fakeMillis() += 1000;
+  fader(CRGB::Green);
+  CHECK(stripObj.sent[0] == CRGB(0x80, 0, 0));   // GRB: зелёный уходит первым байтом
+  CHECK(leds[0] == CRGB(CRGB::Green));           // а в ОЗУ остаётся зелёным
+  colorOrder.order = 0;                          // RGB: как есть
+  fakeMillis() += 1000;
+  fader(CRGB::Cyan);
+  CHECK(stripObj.sent[0] == CRGB(0, 0xFF, 0xFF));
+}
+
 TEST(color_order_correction_follows_the_channels) {
   resetAll();
   // поправка TypicalLEDStrip (R 255, G 176, B 240) должна идти за своим каналом, а не за позицией байта
