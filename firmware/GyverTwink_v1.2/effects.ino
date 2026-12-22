@@ -136,6 +136,7 @@ byte fadeAmountFor(byte frames) {
 void effects() {
   static Timer effTmr(30);
   static uint16_t countP = 0;
+  static int8_t countRem = 0;   // дробная часть шага фазы, в десятых
   static byte prevEff = 255;
   static byte fadeCount = 0;
   static byte fadeAmount = 40;
@@ -189,7 +190,11 @@ void effects() {
     }
     if (fadeCount) fadeCount--;
 
-    countP += (speed - 128) / 10;
+    // фаза сдвигается на (speed - 128) / 10 за кадр; дробную часть копим, иначе при скорости 119..137
+    // шаг округлялся к нулю и эффект стоял (так было и в оригинале), а самый медленный ход был 1 за кадр
+    int step = (int)speed - 128 + countRem;
+    countP += step / 10;
+    countRem = step % 10;
     ledsShow(limitedBright(cfg.bright));
   }
 }

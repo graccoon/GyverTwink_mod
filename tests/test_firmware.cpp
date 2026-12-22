@@ -613,6 +613,31 @@ TEST(effects_respect_led_amount_and_limit) {
   CHECK(stripObj.shown.back() < 200);
 }
 
+// медленная скорость: фаза копит дробную часть, а не стоит (раньше 119..137 - стоп, RedWhite_Noise «замирал» ниже 138)
+TEST(effect_slow_speed_still_moves) {
+  resetAll();
+  trans.fade = 0;   // без плавного перехода: кадр сразу показывает фазу
+  cfg.ledAm = 1;
+  xy[0][0] = xy[0][1] = 0;
+  // градиент 0: у заглушки ColorFromPalette цвет = индекс, а индекс светодиода в (0,0) - сама фаза
+  auto phaseAfter = [](byte speed, int frames) {
+    effs[0].speed = speed;
+    runEffect(0);
+    int start = leds[0].r;
+    for (int f = 0; f < frames; f++) runEffect(0);
+    return (int)(byte)(leds[0].r - start);
+  };
+  // остаток шага переходит от прежней скорости, поэтому допускаем ±1
+  auto near = [](int got, int want) { return abs(got - want) <= 1 || abs(got - want) >= 255; };
+  CHECK(near(phaseAfter(128, 50), 0));           // 128 - стоп
+  CHECK_EQ(phaseAfter(128, 50), 0);              // и дальше стоит
+  CHECK(near(phaseAfter(129, 100), 10));         // 0,1 за кадр
+  CHECK(near(phaseAfter(137, 10), 9));           // 0,9 за кадр
+  CHECK(near(phaseAfter(127, 100), 256 - 10));   // обратно так же медленно
+  CHECK(near(phaseAfter(148, 50), 100));         // целые шаги не изменились: 2 за кадр
+  CHECK(near(phaseAfter(255, 2), 25));           // 12,7 за кадр
+}
+
 // ---- новые эффекты ----
 static const int NEW0 = ACTIVE_PALETTES * 2;
 
